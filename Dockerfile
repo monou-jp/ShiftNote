@@ -2,7 +2,7 @@
 # ShiftNote — Docker イメージ
 #   docker build -t shiftnote .
 #   docker run -d -p 8080:8080 -v shiftnote-data:/data --name shiftnote shiftnote
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
