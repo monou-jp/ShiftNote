@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}ログイン{% endblock %}
+{% block layout %}
+<main class="auth">
+  <div class="auth-card">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">{{ app_name }}</span>
+    </div>
+    {% include 'partials/flashes.html' %}
+    <div class="panel">
+      <h1 style="font-size:1.25rem">{{ S.facility_name or 'シフト希望の提出' }}</h1>
+      <form method="post" action="{{ url('/login') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="field">
+          <label for="login_id">職員ID</label>
+          <input type="text" id="login_id" name="login_id" value="{{ login_id }}" autocomplete="username" autocapitalize="off" required autofocus>
+        </div>
+        <div class="field">
+          <label for="password">パスワード</label>
+          <input type="password" id="password" name="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn primary block" type="submit">ログイン</button>
+      </form>
+      {% if S.login_link == '1' %}
+      <p class="small muted" style="margin:1rem 0 0">個人用のURL（QRコード）を受け取っている方は、そのURLを開くだけでログインできます。</p>
+      {% endif %}
+    </div>
+
+    {% if demo %}
+    <div class="panel">
+      <h2 style="font-size:1rem">デモ用アカウントで入る</h2>
+      <p class="small muted">パスワードはすべて <b>demo1234</b> です。ボタンを押すとそのままログインします。</p>
+      <div class="stack">
+      {% for u in demo_users if u.login_id in ('admin', 'manager', 'staff') %}
+        <form method="post" action="{{ url('/demo/login/%d' % u.id) }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="btn block {% if u.login_id == 'staff' %}primary{% endif %}" type="submit">
+            {% if u.login_id == 'staff' %}職員として（希望を出す側）{% elif u.login_id == 'manager' %}病棟の責任者として（シフトを作る側）{% else %}施設の管理者として{% endif %}
+          </button>
+        </form>
+      {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    <p class="foot">{{ app_name }} {{ APP_VERSION }} — オープンソースのシフト希望提出システム<br>
+      <a href="{{ source_url() }}" rel="noopener" target="_blank">ソースコード</a>（GNU AGPL v3 or later）</p>
+  </div>
+</main>
+{% endblock %}

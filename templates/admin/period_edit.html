@@ -1,0 +1,44 @@
+{% extends 'admin/_layout.html' %}
+{% from 'partials/macros.html' import csrf %}
+{% block title %}{{ '募集の編集' if period else '新しい募集' }}{% endblock %}
+{% block wrap_class %}{% endblock %}
+{% block content %}
+{% if period %}<div class="crumb"><a href="{{ url('/admin/periods/%d' % period.id) }}">{{ period.title }}</a></div>{% endif %}
+<div class="page-head"><h1>{{ '募集の編集' if period else '新しい募集' }}</h1></div>
+<form class="panel" method="post">
+  {{ csrf() }}
+  <div class="form-grid">
+    <div class="field"><label for="start_date">開始日</label><input type="date" id="start_date" name="start_date" value="{{ (period.start_date if period else defaults.start).isoformat() }}" required></div>
+    <div class="field"><label for="end_date">終了日</label><input type="date" id="end_date" name="end_date" value="{{ (period.end_date if period else defaults.end).isoformat() }}" required>
+      <div class="hint">1か月単位のほか、半月・1週間でも作れます</div></div>
+    <div class="field"><label for="deadline">提出の締切</label><input type="datetime-local" id="deadline" name="deadline" value="{{ (period.deadline if period else defaults.deadline).strftime('%Y-%m-%dT%H:%M') if (period.deadline if period else defaults.deadline) else '' }}">
+      <div class="hint">締切を過ぎると職員は変更できなくなります</div></div>
+    <div class="field"><label for="title">名前</label><input type="text" id="title" name="title" value="{{ period.title if period else '' }}" placeholder="空欄なら「2026年11月」のように自動">
+    </div>
+    <div class="field"><label for="department">対象の{{ S.dept_label }}</label>
+      <select id="department" name="department">
+        {% if user.is_admin %}<option value="">全体（すべての{{ S.dept_label }}）</option>{% endif %}
+        {% for d in depts %}<option value="{{ d.id }}" {% if period and period.department_id == d.id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+      </select>
+      <div class="hint">{{ S.dept_label }}ごとに別々のシフト表を作るときは{{ S.dept_label }}を選びます</div></div>
+    <div class="field"><label for="max_off">休み希望の上限（日）</label><input type="number" id="max_off" name="max_off" min="0" max="31" value="{{ period.max_off if period else defaults.max_off }}">
+      <div class="hint">0 なら上限なし</div></div>
+  </div>
+  <div class="field"><label for="message">職員へのお知らせ</label><textarea id="message" name="message" maxlength="2000" placeholder="例）希望休は3日までです。研修日は避けてください。">{{ period.message if period else '' }}</textarea></div>
+  {% if not period %}
+  <label class="check"><input type="checkbox" name="open_now" value="1" checked><span>すぐに受付を始める<span class="hint">対象の職員にお知らせが届きます。外すと「準備中」で保存されます。</span></span></label>
+  {% endif %}
+  <div class="btn-row"><button class="btn primary">保存する</button>
+    <a class="btn ghost" href="{{ url('/admin/periods/%d' % period.id if period else '/admin/periods') }}">戻る</a></div>
+</form>
+
+{% if period %}
+<form class="panel" method="post" action="{{ url('/admin/periods/%d/delete' % period.id) }}">
+  {{ csrf() }}
+  <h2>この募集を削除する</h2>
+  <p class="muted">職員が出した希望も削除されます。作成済みのシフト（勤務の割り当て）は残ります。</p>
+  <div class="form-grid"><div class="field"><label for="confirm">確認のため「{{ period.title }}」と入力</label><input type="text" id="confirm" name="confirm" autocomplete="off"></div></div>
+  <button class="btn danger">削除する</button>
+</form>
+{% endif %}
+{% endblock %}

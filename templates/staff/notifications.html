@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}お知らせ{% endblock %}
+{% block content %}
+<div class="page-head"><h1>お知らせ</h1></div>
+<section class="panel">
+  {% if items %}
+  <ul class="day-list">
+    {% for n in items %}
+    <li><span class="d small faint" style="width:7.5em">{{ n.created_at|jdatetime }}</span>
+      {% if n.link %}<a href="{{ url(n.link) }}" {% if not n.is_read %}style="font-weight:700"{% endif %}>{{ n.message }}</a>
+      {% else %}<span {% if not n.is_read %}style="font-weight:700"{% endif %}>{{ n.message }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="empty">お知らせはありません。</p>{% endif %}
+</section>
+{% endblock %}

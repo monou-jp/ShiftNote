@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% macro side(href, label, count=0) -%}
+<a href="{{ url(href) }}" {% if path == href or (href != '/admin' and path.startswith(href)) %}aria-current="page"{% endif %}>{{ label }}{% if count %}<span class="count">{{ count }}</span>{% endif %}</a>
+{%- endmacro %}
+{% macro sidebar_links() %}
+  <h4>シフト</h4>
+  {{ side('/admin', 'ダッシュボード') }}
+  {{ side('/admin/periods', '募集とシフト作成') }}
+  {{ side('/admin/needs', '必要人数') }}
+  {{ side('/admin/closed-days', '休業日') }}
+  <h4>申請</h4>
+  {% if S.leave_enabled == '1' %}{{ side('/admin/leaves', '休暇申請') }}{% endif %}
+  {% if S.exchange_enabled == '1' %}{{ side('/admin/exchanges', '交換・代行') }}{% endif %}
+  <h4>職員</h4>
+  {{ side('/admin/staff', '職員一覧') }}
+  {{ side('/admin/staff/import', 'CSVで一括登録') }}
+  {% if user.is_admin %}
+  <h4>設定</h4>
+  {{ side('/admin/shift-types', '勤務区分') }}
+  {{ side('/admin/departments', S.dept_label) }}
+  {{ side('/admin/job-roles', '職種') }}
+  {{ side('/admin/settings', '施設の設定') }}
+  {{ side('/admin/audit', '操作ログ') }}
+  {% endif %}
+  <h4>職員画面</h4>
+  <a href="{{ url('/') }}">職員用ホームへ</a>
+{% endmacro %}
+{% block layout %}
+<details class="admin-nav-mobile"><summary>管理メニュー</summary><nav class="sidebar">{{ sidebar_links() }}</nav></details>
+<div class="admin-shell">
+  <nav class="sidebar" aria-label="管理メニュー">{{ sidebar_links() }}</nav>
+  <main class="admin-main">
+    <div class="wrap {% block wrap_class %}wide{% endblock %}">
+      {% include 'partials/flashes.html' %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}

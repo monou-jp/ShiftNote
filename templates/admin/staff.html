@@ -1,0 +1,43 @@
+{% extends 'admin/_layout.html' %}
+{% block title %}職員一覧{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>職員一覧</h1>
+  <div class="actions">
+    {% if link_login %}<a class="btn ghost" href="{{ url('/admin/staff/links', dept=dept) }}">個人URLの配布票</a>{% endif %}
+    <a class="btn ghost" href="{{ url('/admin/staff/export') }}">CSVで書き出す</a>
+    <a class="btn" href="{{ url('/admin/staff/import') }}">CSVで一括登録</a>
+    <a class="btn primary" href="{{ url('/admin/staff/new') }}">職員を追加</a>
+  </div>
+</div>
+<form class="btn-row" method="get" style="margin-bottom:.8rem">
+  <select name="dept" onchange="this.form.submit()" style="width:auto" aria-label="{{ S.dept_label }}で絞り込む">
+    <option value="">すべての{{ S.dept_label }}</option>
+    {% for d in depts %}<option value="{{ d.id }}" {% if dept == d.id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+  </select>
+  <label class="check" style="margin:0"><input type="checkbox" name="all" value="1" {% if request_all %}checked{% endif %} onchange="this.form.submit()"> 退職者も表示</label>
+</form>
+<section class="panel flush">
+{% if staff %}
+<div class="table-wrap"><table class="list">
+  <thead><tr><th>職員ID</th><th>氏名</th><th>{{ S.dept_label }}</th><th>職種</th><th>雇用</th><th>権限</th><th>条件</th><th>最終ログイン</th></tr></thead>
+  <tbody>
+  {% for u in staff %}
+    <tr class="{% if not u.active %}inactive{% endif %}">
+      <td class="nowrap">{{ u.login_id }}</td>
+      <td><a href="{{ url('/admin/staff/%d' % u.id) }}"><b>{{ u.name }}</b></a>{% if not u.active %} <span class="badge">退職</span>{% endif %}</td>
+      <td>{{ u.department.name if u.department else '—' }}</td>
+      <td>{{ u.job_role.name if u.job_role else '' }}</td>
+      <td>{{ u.employment_label }}</td>
+      <td>{% if u.role != 'staff' %}<span class="badge closed">{{ u.role_label }}</span>{% endif %}</td>
+      <td class="small muted">{% if u.min_days or u.max_days %}{{ u.min_days or '' }}〜{{ u.max_days or '' }}日 {% endif %}{% if u.max_nights is not none %}夜勤≤{{ u.max_nights }} {% endif %}{% if u.max_consecutive %}連勤≤{{ u.max_consecutive }}{% endif %}</td>
+      <td class="small faint nowrap">{{ u.last_login|jdatetime if u.last_login else '未ログイン' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="empty">職員がいません。<br><a class="btn primary" href="{{ url('/admin/staff/new') }}">職員を追加</a></div>
+{% endif %}
+</section>
+{% endblock %}

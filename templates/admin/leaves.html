@@ -1,0 +1,40 @@
+{% extends 'admin/_layout.html' %}
+{% from 'partials/macros.html' import csrf %}
+{% block title %}休暇申請{% endblock %}
+{% block content %}
+<div class="page-head"><h1>休暇申請</h1>
+  <p class="lead">承認すると、その日のシフトに休暇が入ります（自動作成でも上書きされません）。</p></div>
+<div class="btn-row" style="margin-bottom:.8rem">
+  {% for k, l in [('pending', '承認待ち'), ('approved', '承認済み'), ('rejected', '却下'), ('all', 'すべて')] %}
+  <a class="btn sm {% if status == k %}primary{% endif %}" href="{{ url('/admin/leaves', status=k) }}">{{ l }}</a>
+  {% endfor %}
+</div>
+<section class="panel flush">
+{% if items %}
+<div class="table-wrap"><table class="list">
+  <thead><tr><th>職員</th><th>日付</th><th>種類</th><th class="r">日数</th><th>残り</th><th>理由</th><th>状態</th><th></th></tr></thead>
+  <tbody>
+  {% for lr in items %}
+    <tr>
+      <td><b>{{ lr.user.name }}</b><div class="small faint">{{ lr.user.department.name if lr.user.department else '' }}</div></td>
+      <td class="nowrap">{{ lr.start_date|jdate }}{% if lr.end_date != lr.start_date %}〜{{ lr.end_date|jdate }}{% endif %}</td>
+      <td>{{ lr.leave_type.name }}{% if lr.part != 'full' %}<div class="small">{{ lr.part_label }}</div>{% endif %}</td>
+      <td class="r">{{ lr.days|num }}</td>
+      <td>{% set b = bal.get(lr.id) %}{% if b %}<span class="{% if b.remaining < lr.days and lr.status == 'pending' %}deadline-near{% endif %}">{{ b.remaining|num }}日</span>{% else %}—{% endif %}</td>
+      <td class="small">{{ lr.reason }}</td>
+      <td><span class="badge {{ lr.status }}">{{ lr.status_label }}</span>{% if lr.decided_by %}<div class="small faint">{{ lr.decided_by.name }}</div>{% endif %}</td>
+      <td class="r nowrap">
+        {% if lr.status == 'pending' %}
+        <form method="post" action="{{ url('/admin/leaves/%d/decide' % lr.id) }}" class="inline">{{ csrf() }}<input type="hidden" name="decision" value="approve"><button class="btn sm primary">承認</button></form>
+        <form method="post" action="{{ url('/admin/leaves/%d/decide' % lr.id) }}" class="inline" data-confirm="却下しますか？">{{ csrf() }}<input type="hidden" name="decision" value="reject"><button class="btn sm danger">却下</button></form>
+        {% elif lr.status == 'approved' %}
+        <form method="post" action="{{ url('/admin/leaves/%d/decide' % lr.id) }}" class="inline" data-confirm="承認を取り消し、シフトから休暇を外しますか？">{{ csrf() }}<input type="hidden" name="decision" value="revoke"><button class="btn sm ghost">承認を取り消す</button></form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="empty">該当する申請はありません。</p>{% endif %}
+</section>
+{% endblock %}

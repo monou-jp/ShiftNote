@@ -1,0 +1,96 @@
+{% extends 'admin/_layout.html' %}
+{% from 'partials/macros.html' import csrf, chip %}
+{% block title %}{{ '職員の追加' if is_new else u.name }}{% endblock %}
+{% block wrap_class %}{% endblock %}
+{% block content %}
+<div class="crumb"><a href="{{ url('/admin/staff') }}">職員一覧</a></div>
+<div class="page-head"><h1>{{ '職員の追加' if is_new else u.name }}</h1></div>
+
+<form class="panel" method="post" action="{{ url('/admin/staff/new' if is_new else '/admin/staff/%d' % u.id) }}">
+  {{ csrf() }}
+  <div class="form-grid">
+    <div class="field"><label for="login_id">職員ID</label><input type="text" id="login_id" name="login_id" value="{{ u.login_id or '' }}" required autocapitalize="off"><div class="hint">ログインに使います。職員番号など</div></div>
+    <div class="field"><label for="name">氏名</label><input type="text" id="name" name="name" value="{{ u.name or '' }}" required></div>
+    <div class="field"><label for="kana">ふりがな</label><input type="text" id="kana" name="kana" value="{{ u.kana or '' }}"><div class="hint">並び順に使います</div></div>
+    <div class="field"><label for="email">メール（任意）</label><input type="email" id="email" name="email" value="{{ u.email or '' }}"></div>
+    <div class="field"><label for="department">{{ S.dept_label }}</label>
+      <select id="department" name="department"><option value="">なし</option>{% for d in depts %}<option value="{{ d.id }}" {% if u.department_id == d.id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="job_role">職種</label>
+      <select id="job_role" name="job_role"><option value="">なし</option>{% for j in job_roles %}<option value="{{ j.id }}" {% if u.job_role_id == j.id %}selected{% endif %}>{{ j.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="employment">雇用形態</label>
+      <select id="employment" name="employment"><option value="full">常勤</option><option value="part" {% if u.employment == 'part' %}selected{% endif %}>パート・アルバイト</option></select>
+      <div class="hint">パートは「出勤できる」と出した日だけ自動作成で入ります</div></div>
+    <div class="field"><label for="role">権限</label>
+      <select id="role" name="role">
+        <option value="staff">職員</option>
+        <option value="manager" {% if u.role == 'manager' %}selected{% endif %}>責任者（自分の{{ S.dept_label }}のシフトを作れる）</option>
+        {% if user.is_admin %}<option value="admin" {% if u.role == 'admin' %}selected{% endif %}>管理者（すべて）</option>{% endif %}
+      </select></div>
+  </div>
+
+  <fieldset>
+    <legend>勤務の条件（期間あたり・空欄は制限なし）</legend>
+    <div class="form-grid">
+      <div class="field"><label for="min_days">最低出勤日数</label><input type="number" id="min_days" name="min_days" min="0" value="{{ u.min_days if u.min_days is not none else '' }}"></div>
+      <div class="field"><label for="max_days">最大出勤日数</label><input type="number" id="max_days" name="max_days" min="0" value="{{ u.max_days if u.max_days is not none else '' }}"></div>
+      <div class="field"><label for="max_consecutive">連続勤務の上限</label><input type="number" id="max_consecutive" name="max_consecutive" min="1" value="{{ u.max_consecutive if u.max_consecutive is not none else '' }}"><div class="hint">空欄は5日</div></div>
+      <div class="field"><label for="max_nights">夜勤回数の上限</label><input type="number" id="max_nights" name="max_nights" min="0" value="{{ u.max_nights if u.max_nights is not none else '' }}"><div class="hint">0 で夜勤なし</div></div>
+      <div class="field"><label for="max_hours">最大勤務時間</label><input type="number" id="max_hours" name="max_hours" min="0" value="{{ u.max_hours if u.max_hours is not none else '' }}"><div class="hint">扶養内の調整などに</div></div>
+      <div class="field"><label for="sort">表示順</label><input type="number" id="sort" name="sort" value="{{ u.sort or 0 }}"></div>
+    </div>
+    <div class="label">入れられる勤務（何も選ばなければすべて）</div>
+    <div class="btn-row" style="margin-bottom:.8rem">
+      {% set allowed = u.allowed_type_ids() if u.id else [] %}
+      {% for t in types %}<label class="check" style="margin:0 .6rem 0 0"><input type="checkbox" name="allowed_types" value="{{ t.id }}" {% if t.id in allowed %}checked{% endif %}> {{ chip(t) }} {{ t.name }}</label>{% endfor %}
+    </div>
+  </fieldset>
+
+  <div class="field"><label for="note">メモ（責任者だけが見られます）</label><textarea id="note" name="note">{{ u.note or '' }}</textarea></div>
+  <div class="form-grid">
+    <div class="field"><label for="password">{{ 'パスワード' if is_new else '新しいパスワード' }}（8文字以上）</label><input type="password" id="password" name="password" autocomplete="new-password" minlength="8">
+      <div class="hint">{% if is_new %}個人URLだけで使う職員は空欄でも構いません{% else %}変えるときだけ入力{% endif %}</div></div>
+  </div>
+  {% if not is_new %}<label class="check"><input type="checkbox" name="active" value="1" {% if u.active %}checked{% endif %}><span>在籍中<span class="hint">外すとログインできなくなり、シフト表にも出なくなります（データは残ります）</span></span></label>{% endif %}
+  <div class="btn-row"><button class="btn primary">保存する</button><a class="btn ghost" href="{{ url('/admin/staff') }}">戻る</a></div>
+</form>
+
+{% if not is_new %}
+{% if link %}
+<section class="panel">
+  <h2>個人URL</h2>
+  <p class="muted">このURLを開くと、パスワードなしで {{ u.name }} さんとしてログインします（管理画面は使えません）。本人だけに渡してください。</p>
+  <div class="field"><input type="text" readonly value="{{ link }}" onfocus="this.select()" aria-label="個人URL"></div>
+  <div class="btn-row">
+    <button class="btn" type="button" data-copy="{{ link }}">コピー</button>
+    <a class="btn ghost" href="{{ url('/admin/staff/links', ids=u.id) }}" target="_blank" rel="noopener">配布票を印刷</a>
+    <form method="post" action="{{ url('/admin/staff/%d/token' % u.id) }}" class="inline" data-confirm="今のURLは使えなくなります。作り直しますか？">{{ csrf() }}<button class="btn danger">URLを作り直す</button></form>
+  </div>
+</section>
+{% endif %}
+
+{% if leave_types %}
+<section class="panel" id="leave">
+  <h2>休暇の付与</h2>
+  {% if balances %}<div class="statline">{% for t, b in balances %}<div><b>{{ b.remaining|num if b else '—' }}</b>{{ t.name }}の残り</div>{% endfor %}</div>{% endif %}
+  {% if grants %}
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th>付与日</th><th>種類</th><th class="r">日数</th><th>有効期限</th><th>メモ</th><th></th></tr></thead>
+    <tbody>{% for g in grants %}<tr><td>{{ g.granted_on|jdate(True) }}</td><td>{{ g.leave_type.name }}</td><td class="r">{{ g.days|num }}</td><td>{{ g.expires_on|jdate(True) if g.expires_on else '—' }}</td><td>{{ g.note }}</td>
+      <td class="r"><form method="post" action="{{ url('/admin/staff/%d/grant' % u.id) }}" data-confirm="この付与を削除しますか？">{{ csrf() }}<input type="hidden" name="delete" value="{{ g.id }}"><button class="btn sm danger">削除</button></form></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+  <form method="post" action="{{ url('/admin/staff/%d/grant' % u.id) }}" style="margin-top:1rem">
+    {{ csrf() }}
+    <div class="form-grid">
+      <div class="field"><label for="g-type">種類</label><select id="g-type" name="leave_type">{% for t in leave_types %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="g-days">日数</label><input type="number" id="g-days" name="days" step="0.5" min="0.5"></div>
+      <div class="field"><label for="g-on">付与日</label><input type="date" id="g-on" name="granted_on" value="{{ today.isoformat() }}"></div>
+      <div class="field"><label for="g-exp">有効期限</label><input type="date" id="g-exp" name="expires_on"><div class="hint">年休は付与から2年が一般的です</div></div>
+      <div class="field"><label for="g-note">メモ</label><input type="text" id="g-note" name="note"></div>
+    </div>
+    <button class="btn">付与する</button>
+  </form>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

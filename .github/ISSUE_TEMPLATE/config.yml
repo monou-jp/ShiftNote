@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 脆弱性の報告 / Report a security vulnerability
+    url: https://github.com/monou-jp/ShiftNote/security/advisories/new
+    about: セキュリティ上の問題は公開の Issue ではなく、こちらから非公開で報告してください。
+  - name: 商用ライセンスについて / Commercial license
+    url: https://github.com/monou-jp/ShiftNote/blob/main/LICENSING.md
+    about: ソースコードの公開を条件としないライセンスでの利用をご希望の場合

@@ -1,0 +1,30 @@
+{% extends 'admin/_layout.html' %}
+{% from 'partials/macros.html' import csrf %}
+{% block title %}CSVで一括登録{% endblock %}
+{% block wrap_class %}{% endblock %}
+{% block content %}
+<div class="crumb"><a href="{{ url('/admin/staff') }}">職員一覧</a></div>
+<div class="page-head"><h1>CSVで一括登録</h1>
+  <p class="lead">Excel で作った名簿を「CSV」で保存して読み込めます。職員IDが同じ人は上書きされます。</p></div>
+{% if result %}
+<div class="flash ok">追加 {{ result.created }} 人・更新 {{ result.updated }} 人</div>
+{% for e in result.errors %}<div class="flash warn">{{ e }}</div>{% endfor %}
+{% endif %}
+<form class="panel" method="post" enctype="multipart/form-data">
+  {{ csrf() }}
+  <div class="field"><label for="file">CSVファイル</label><input type="file" id="file" name="file" accept=".csv,text/csv" required>
+    <div class="hint">UTF-8 / Shift_JIS のどちらでも読み込めます。1行目は見出しとして読み飛ばします。</div></div>
+  <button class="btn primary">読み込む</button>
+</form>
+<section class="panel">
+  <h2>列の並び</h2>
+  <div class="table-wrap"><table class="list"><thead><tr>{% for h in header %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+    <tbody><tr><td>N001</td><td>山田 花子</td><td>やまだ はなこ</td><td></td><td>3階東病棟</td><td>看護師</td><td>常勤</td><td>職員</td><td>18</td><td>22</td><td>5</td><td>8</td><td></td><td></td></tr></tbody></table></div>
+  <ul class="small muted">
+    <li>必須は「職員ID」「氏名」だけです。{{ S.dept_label }}・職種は名前で指定し、ない場合は自動で作られます。</li>
+    <li>雇用形態は「常勤」か「パート」、権限は「職員」「責任者」「管理者」。</li>
+    <li>パスワードを空欄にした人は、個人URLでログインします。</li>
+  </ul>
+  <a class="btn ghost" href="{{ url('/admin/staff/export') }}">今の職員をCSVで書き出す（ひな形にも使えます）</a>
+</section>
+{% endblock %}

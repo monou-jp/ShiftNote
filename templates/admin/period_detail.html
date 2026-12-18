@@ -1,0 +1,55 @@
+{% extends 'admin/_layout.html' %}
+{% from 'partials/macros.html' import csrf, status_badge, sub_badge, deadline_text %}
+{% block title %}{{ p.title }}{% endblock %}
+{% block content %}
+<div class="crumb"><a href="{{ url('/admin/periods') }}">募集とシフト作成</a></div>
+<div class="page-head">
+  <h1>{{ p.title }} {{ status_badge(p) }}</h1>
+  <p class="lead">{{ p.start_date|jdate(True) }}〜{{ p.end_date|jdate }}　{{ p.department.name if p.department else '全体' }}　{{ deadline_text(p) }}{% if p.max_off %}　休み希望 {{ p.max_off }}日まで{% endif %}</p>
+  <div class="actions">
+    <a class="btn" href="{{ url('/admin/periods/%d/edit' % p.id) }}">編集</a>
+    <a class="btn primary" href="{{ url('/admin/periods/%d/board' % p.id) }}">シフト表を作る</a>
+  </div>
+</div>
+
+<section class="panel">
+  <h2>進め方</h2>
+  <div class="btn-row">
+    {% for st, label, help in [('draft', '準備中', '職員には見えません'), ('open', '受付中', '職員が希望を出せます'), ('closed', '締切', '希望を締め切ってシフトを作ります'), ('published', '公開', '職員が確定シフトを見られます')] %}
+    <form method="post" action="{{ url('/admin/periods/%d/status' % p.id) }}" class="inline">
+      {{ csrf() }}<input type="hidden" name="status" value="{{ st }}">
+      <button class="btn {% if p.status == st %}primary{% endif %}" {% if p.status == st %}disabled aria-current="step"{% endif %} title="{{ help }}"
+        {% if st == 'published' %}data-confirm="シフトを公開して、職員に通知しますか？"{% endif %}>{{ loop.index }}. {{ label }}</button>
+    </form>
+    {% endfor %}
+  </div>
+  <p class="small muted" style="margin:.6rem 0 0">公開後もシフト表は直せます。直したときは「変更を通知」にチェックを入れて保存すると、対象の職員にお知らせが届きます。</p>
+</section>
+
+<section class="panel flush">
+  <div class="panel-head">
+    <h2>提出状況 {{ submitted }} / {{ rows|length }} 人</h2>
+    <div class="actions">
+      {% if p.status == 'open' and submitted < rows|length %}
+      <form method="post" action="{{ url('/admin/periods/%d/remind' % p.id) }}" class="inline">{{ csrf() }}<button class="btn sm">未提出の人に催促する</button></form>
+      {% endif %}
+      {% if link_login %}<a class="btn sm ghost" href="{{ url('/admin/staff/links', ids=rows|selectattr('sub', 'none')|map(attribute='user.id')|join(',')) }}">未提出者の個人URLを印刷</a>{% endif %}
+    </div>
+  </div>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th>氏名</th><th>状態</th><th class="r">休み希望</th><th class="r">出勤・勤務の希望</th><th>希望日数</th><th>連絡</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><a href="{{ url('/admin/staff/%d' % r.user.id) }}">{{ r.user.name }}</a> <span class="faint small">{{ r.user.employment_label }}</span></td>
+        <td>{{ sub_badge(r.sub) }}{% if r.sub and r.sub.submitted_at %}<div class="small faint">{{ r.sub.submitted_at|jdatetime }}</div>{% endif %}</td>
+        <td class="r">{{ r.off or '' }}</td>
+        <td class="r">{{ r.work or '' }}</td>
+        <td>{{ r.sub.desired_days if r.sub and r.sub.desired_days else '' }}</td>
+        <td class="small">{{ r.sub.comment if r.sub else '' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

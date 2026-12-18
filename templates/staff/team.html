@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}{{ S.dept_label }}のシフト表{% endblock %}
+{% block wrap_class %}wide{% endblock %}
+{% block content %}
+<div class="month-nav">
+  <a class="btn sm" href="{{ url('/shifts/team', m=prev_m.strftime('%Y-%m')) }}">‹ {{ prev_m.month }}月</a>
+  <h1>{{ first.year }}年{{ first.month }}月　{{ user.department.name if user.department else '' }}</h1>
+  <a class="btn sm" href="{{ url('/shifts/team', m=next_m.strftime('%Y-%m')) }}">{{ next_m.month }}月 ›</a>
+</div>
+{% if not visible %}
+<p class="empty">この月のシフトはまだ公開されていません。</p>
+{% else %}
+<div class="board-wrap" style="max-height:none">
+<table class="board">
+  <thead>
+    <tr><th class="name">氏名</th>{% for d in dates %}{% set hn = holiday_name(d) or closed.get(d) %}<th class="{% if d.weekday() == 5 %}sat wkend{% elif d.weekday() == 6 or hn %}sun wkend{% endif %}" title="{{ hn or '' }}">{{ d.day }}</th>{% endfor %}</tr>
+    <tr><th class="name"></th>{% for d in dates %}<th class="{% if d.weekday() >= 5 %}wkend{% endif %}">{{ WEEKDAYS[d.weekday()] }}</th>{% endfor %}</tr>
+  </thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td class="name" {% if u.id == user.id %}style="font-weight:700"{% endif %}>{{ u.name }}</td>
+      {% for d in dates %}{% set a = amap.get(u.id, {}).get(d) if d in visible else none %}
+        <td class="cell {% if a %}has{% if a.shift_type.kind == 'off' %} off{% endif %}{% endif %}" style="cursor:default{% if a %};--c:{{ a.shift_type.color }};--fg:{{ a.shift_type.text_color() }}{% endif %}" title="{% if a %}{{ a.shift_type.name }} {{ a.shift_type.time_label }}{% endif %}"><span class="v">{{ a.shift_type.code if a else '' }}</span></td>
+      {% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

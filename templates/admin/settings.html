@@ -1,0 +1,39 @@
+{% extends 'admin/_layout.html' %}
+{% from 'partials/macros.html' import csrf %}
+{% block title %}施設の設定{% endblock %}
+{% block wrap_class %}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>施設の設定</h1></div>
+<form class="panel" method="post">
+  {{ csrf() }}
+  <div class="form-grid">
+    <div class="field"><label for="facility_name">施設・店舗の名前</label><input type="text" id="facility_name" name="facility_name" value="{{ S.facility_name }}"></div>
+    <div class="field"><label for="dept_label">「部署」の呼び方</label><input type="text" id="dept_label" name="dept_label" value="{{ S.dept_label }}" maxlength="10"><div class="hint">病棟・ユニット・店舗・フロアなど</div></div>
+    <div class="field"><label for="week_start">カレンダーの週の始まり</label>
+      <select id="week_start" name="week_start"><option value="6">日曜日</option><option value="0" {% if S.week_start == '0' %}selected{% endif %}>月曜日</option></select></div>
+  </div>
+  <fieldset><legend>ログイン</legend>
+    <label class="check"><input type="checkbox" name="login_password" value="1" {% if S.login_password == '1' %}checked{% endif %}><span>職員IDとパスワードでログインできる<span class="hint">管理者・責任者は、この設定にかかわらず常にパスワードでログインします</span></span></label>
+    <label class="check"><input type="checkbox" name="login_link" value="1" {% if S.login_link == '1' %}checked{% endif %}><span>個人URL（パスワードなし）でログインできる<span class="hint">パート・アルバイトの方など、パスワード管理が負担になる場合に。個人URLでは管理画面は使えません</span></span></label>
+  </fieldset>
+  <fieldset><legend>機能</legend>
+    <label class="check"><input type="checkbox" name="leave_enabled" value="1" {% if S.leave_enabled == '1' %}checked{% endif %}><span>休暇申請を使う</span></label>
+    <label class="check"><input type="checkbox" name="exchange_enabled" value="1" {% if S.exchange_enabled == '1' %}checked{% endif %}><span>職員どうしの交換・代行を使う</span></label>
+    <label class="check"><input type="checkbox" name="exchange_approval" value="1" {% if S.exchange_approval == '1' %}checked{% endif %}><span>交換・代行には責任者の承認が必要</span></label>
+    <label class="check"><input type="checkbox" name="staff_view_all" value="1" {% if S.staff_view_all == '1' %}checked{% endif %}><span>職員が同じ{{ S.dept_label }}の全員のシフト表を見られる</span></label>
+  </fieldset>
+  <button class="btn primary">保存する</button>
+</form>
+
+<section class="panel">
+  <h2>サーバー</h2>
+  <table class="list"><tbody>
+    <tr><th>動作方式</th><td>{{ 'CGI' if cgi else 'WSGI' }}</td></tr>
+    <tr><th>メール通知</th><td>{{ '有効' if mail_enabled else '無効（config.ini の [mail] で設定）' }}</td></tr>
+    <tr><th>データベース</th><td class="small">{{ db_path }}（{{ (db_size / 1024)|round(1) }} KB）</td></tr>
+    <tr><th>バージョン</th><td>{{ APP_VERSION }}</td></tr>
+  </tbody></table>
+  <p style="margin-top:1rem">{% if demo %}<span class="muted">デモではバックアップをダウンロードできません。</span>{% else %}<a class="btn" href="{{ url('/admin/backup') }}">データベースをダウンロード（バックアップ）</a>{% endif %}</p>
+  <p class="small muted">定期バックアップは <code>python manage.py backup</code> を cron やタスクスケジューラに登録してください。</p>
+</section>
+{% endblock %}

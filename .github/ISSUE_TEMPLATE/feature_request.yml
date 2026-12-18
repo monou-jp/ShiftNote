@@ -1,0 +1,19 @@
+name: 機能の提案 / Feature request
+description: こういう機能がほしい、こう変えてほしい
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 困っていること
+      description: どんな職場で、どんな場面で困っているか（業種・人数規模なども書いていただけると助かります）
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 提案する内容
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 今はどうしているか・ほかの案

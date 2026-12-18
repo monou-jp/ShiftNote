@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}初期設定{% endblock %}
+{% block layout %}
+<main class="auth">
+  <div class="auth-card" style="width:min(560px,100%)">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">{{ app_name }}</span></div>
+    {% include 'partials/flashes.html' %}
+    <form class="panel" method="post" action="{{ url('/setup') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <h1 style="font-size:1.3rem">はじめに</h1>
+      <p class="muted">施設の種類を選ぶと、勤務区分（日勤・夜勤・ランチなど）と必要人数の初期値が入ります。あとから自由に変えられます。</p>
+      {% if need_token %}
+      <div class="field">
+        <label for="setup_token">初期設定用トークン</label>
+        <input type="password" id="setup_token" name="setup_token" autocomplete="off" required>
+        <p class="small muted">config.ini の [security] setup_token に書いた値を入力してください。</p>
+      </div>
+      {% endif %}
+      <div class="field">
+        <label for="facility_name">施設・店舗の名前</label>
+        <input type="text" id="facility_name" name="facility_name" value="{{ f.facility_name }}" placeholder="例）〇〇病院 / △△デイサービス / カフェ□□" required>
+      </div>
+      <fieldset>
+        <legend>業種</legend>
+        <div class="preset-list">
+        {% for key, p in presets %}
+          <label class="preset"><input type="radio" name="preset" value="{{ key }}" {% if f.preset == key or (not f.preset and loop.first) %}checked{% endif %}>
+            <div><b>{{ p.label }}</b><span>{{ p.description }}</span><br>
+              {% for t in p.shift_types if t[2] == 'work' %}<span class="chip" style="--c:{{ t[6] }};font-size:.75rem;margin-right:2px">{{ t[0] }}</span>{% endfor %}
+            </div>
+          </label>
+        {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>最初の管理者</legend>
+        <div class="form-grid">
+          <div class="field"><label for="login_id">管理者ID</label><input type="text" id="login_id" name="login_id" value="{{ f.login_id or 'admin' }}" autocapitalize="off" required></div>
+          <div class="field"><label for="name">氏名</label><input type="text" id="name" name="name" value="{{ f.name }}" required></div>
+          <div class="field"><label for="password">パスワード（8文字以上）</label><input type="password" id="password" name="password" autocomplete="new-password" required minlength="8"></div>
+          <div class="field"><label for="password2">パスワード（確認）</label><input type="password" id="password2" name="password2" autocomplete="new-password" required minlength="8"></div>
+        </div>
+      </fieldset>
+      <button class="btn primary block" type="submit">この内容で始める</button>
+    </form>
+  </div>
+</main>
+{% endblock %}

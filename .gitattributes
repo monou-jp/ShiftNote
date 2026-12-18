@@ -1,0 +1,13 @@
+# 改行コードは LF に統一（Windows でチェックアウトしても CGI の 1 行目 #! が壊れないように）
+* text=auto eol=lf
+
+*.cgi text eol=lf
+*.py  text eol=lf
+*.sh  text eol=lf
+*.ini text eol=lf
+.htaccess text eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.sqlite3 binary

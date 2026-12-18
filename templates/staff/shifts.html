@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import chip %}
+{% block title %}{{ first.year }}年{{ first.month }}月のシフト{% endblock %}
+{% block content %}
+<div class="month-nav">
+  <a class="btn sm" href="{{ url('/shifts', m=prev_m.strftime('%Y-%m')) }}" aria-label="前の月">‹ {{ prev_m.month }}月</a>
+  <h1>{{ first.year }}年{{ first.month }}月</h1>
+  <a class="btn sm" href="{{ url('/shifts', m=next_m.strftime('%Y-%m')) }}" aria-label="次の月">{{ next_m.month }}月 ›</a>
+</div>
+
+{% if published %}
+<div class="statline">
+  <div><b>{{ stats.days }}</b>出勤日</div>
+  <div><b>{{ stats.hours|num }}</b>時間</div>
+  {% if stats.nights %}<div><b>{{ stats.nights }}</b>夜勤</div>{% endif %}
+</div>
+{% endif %}
+
+<div class="cal readonly">
+  {% for wd in week_order %}<div class="cal-h {% if wd == 5 %}sat{% elif wd == 6 %}sun{% endif %}">{{ WEEKDAYS[wd] }}</div>{% endfor %}
+  {% for week in weeks %}{% for d in week %}
+    {% if d %}
+      {% set a = cells.get(d) %}{% set hn = holiday_name(d) %}
+      <div class="cal-d {% if d.weekday() == 5 %}sat{% elif d.weekday() == 6 %}sun{% endif %} {% if hn %}hol{% endif %} {% if d == today %}today{% endif %}">
+        <span class="dn">{{ d.day }}</span>{% if hn %}<span class="hn">{{ hn }}</span>{% endif %}
+        <span class="mk">
+          {% if a %}{{ chip(a.shift_type, 'lg' if a.shift_type.kind != 'off' else '') }}
+            {% if a.shift_type.start_time %}<span class="tl">{{ a.shift_type.start_time }}</span>{% endif %}
+            {% if a.note %}<span class="tl">{{ a.note }}</span>{% endif %}
+          {% endif %}
+        </span>
+      </div>
+    {% else %}<div class="cal-d blank" aria-hidden="true"></div>{% endif %}
+  {% endfor %}{% endfor %}
+</div>
+
+{% if not published %}
+<p class="empty">この月のシフトはまだ公開されていません。</p>
+{% endif %}
+
+<div class="btn-row" style="margin-top:1rem">
+  {% if S.staff_view_all == '1' or user.is_manager %}<a class="btn" href="{{ url('/shifts/team', m=first.strftime('%Y-%m')) }}">{{ S.dept_label }}全員のシフト表</a>{% endif %}
+  {% if S.exchange_enabled == '1' %}<a class="btn ghost" href="{{ url('/exchanges') }}">交換・代行を頼む</a>{% endif %}
+  <a class="btn ghost" href="{{ url('/account') }}#calendar">スマホのカレンダーに表示する</a>
+</div>
+{% endblock %}

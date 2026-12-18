@@ -1,0 +1,72 @@
+{% extends 'admin/_layout.html' %}
+{% from 'partials/macros.html' import csrf, status_badge %}
+{% block title %}{{ p.title }} シフト表{% endblock %}
+{% block wrap_class %}full{% endblock %}
+{% block content %}
+<div class="crumb"><a href="{{ url('/admin/periods') }}">募集とシフト作成</a> / <a href="{{ url('/admin/periods/%d' % p.id) }}">{{ p.title }}</a></div>
+<div class="page-head">
+  <h1>{{ p.title }}{% if p.department %} {{ p.department.name }}{% endif %} {{ status_badge(p) }}</h1>
+  <div class="actions">
+    <button class="btn" type="button" id="open-auto">自動で作成</button>
+    <a class="btn ghost" href="{{ url('/admin/periods/%d/print' % p.id) }}" target="_blank" rel="noopener">印刷</a>
+    <a class="btn ghost" href="{{ url('/admin/periods/%d/csv' % p.id) }}">CSV</a>
+    {% if p.status != 'published' %}
+    <form method="post" action="{{ url('/admin/periods/%d/status' % p.id) }}" class="inline" data-confirm="保存していない変更は失われます。シフトを公開して職員に通知しますか？">
+      {{ csrf() }}<input type="hidden" name="status" value="published"><input type="hidden" name="back" value="/admin/periods/{{ p.id }}/board">
+      <button class="btn primary">公開する</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<details id="warn-box" class="flash warn" hidden><summary><b id="warn-sum">調整が必要な点</b>（クリックで表示）</summary><ul class="warnings" id="warn-list" style="margin-top:.5rem"></ul></details>
+
+<div class="board-tools">
+  <div class="palette" id="palette" role="toolbar" aria-label="入れる勤務"></div>
+  <label class="check" style="margin:0"><input type="checkbox" id="show-req" checked> 希望を重ねて表示</label>
+  <div class="savebar" style="margin-left:auto">
+    <span class="state" id="save-state" aria-live="polite">保存済み</span>
+    {% if p.status == 'published' %}<label class="check" style="margin:0"><input type="checkbox" id="notify" checked> 変更を通知</label>{% endif %}
+    <button class="btn sm ghost" type="button" id="undo" disabled>元に戻す</button>
+    <button class="btn primary" type="button" id="save" disabled>保存</button>
+  </div>
+</div>
+
+<div class="board-wrap show-req" id="board-wrap"><table class="board" id="board"></table></div>
+
+<div class="board-legend">
+  <span><span class="lg-box" style="box-shadow:inset 0 0 0 2px #c63a2f"></span>休み希望</span>
+  <span>○ 出勤できる</span>
+  <span><span class="lg-box" style="background:repeating-linear-gradient(-45deg,#fff,#fff 2px,#e7a39d 2px,#e7a39d 4px);box-shadow:inset 0 0 0 2px #c63a2f"></span>休み希望の日に勤務</span>
+  <span>薄い色：自動で入れたマス</span>
+  <span>下の段：人数／必要人数（クリックでその日だけ変更）</span>
+  <span>キー操作：矢印で移動・数字で入力・Delete で消す・Ctrl+S 保存・Ctrl+Z 元に戻す</span>
+</div>
+
+<dialog id="auto-dlg">
+  <form method="post" action="{{ url('/admin/periods/%d/auto' % p.id) }}">
+    {{ csrf() }}
+    <div class="dlg-head">自動で作成</div>
+    <div class="dlg-body">
+      <p class="small muted">必要人数・希望・各職員の条件（連勤・夜勤回数・日数の上限下限）をもとに、たたき台を作ります。休み希望の日には入れません。</p>
+      <label class="check"><input type="checkbox" name="keep" value="1" checked><span>手で入れたマスと承認済みの休暇は残す<span class="hint">外すと、この期間のマスをすべて作り直します</span></span></label>
+      <label class="check"><input type="checkbox" name="fill_off" value="1" checked><span>空いた日を「休」で埋める</span></label>
+    </div>
+    <div class="dlg-foot"><button class="btn" type="button" onclick="this.closest('dialog').close()">やめる</button><button class="btn primary">作成する</button></div>
+  </form>
+</dialog>
+
+<details class="panel" style="margin-top:1rem">
+  <summary><b>マスをまとめて消す</b></summary>
+  <form method="post" action="{{ url('/admin/periods/%d/clear' % p.id) }}" data-confirm="この期間のマスを消しますか？" style="margin-top:.8rem">
+    {{ csrf() }}
+    <label class="check"><input type="checkbox" name="all" value="1"><span>手で入れたマス・休暇も消す<span class="hint">チェックしない場合は、自動で入れたマスだけを消します</span></span></label>
+    <button class="btn danger sm">消す</button>
+  </form>
+</details>
+
+<script>
+window.BOARD = {{ data|script_json }};
+window.BOARD_URLS = { save: "{{ url('/admin/periods/%d/board/save' % p.id) }}", warnings: "{{ url('/admin/periods/%d/warnings' % p.id) }}" };
+</script>
+{% endblock %}
+{% block scripts %}<script src="{{ static('js/board.js') }}"></script>{% endblock %}

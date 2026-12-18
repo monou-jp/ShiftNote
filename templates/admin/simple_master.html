@@ -1,0 +1,37 @@
+{% extends 'admin/_layout.html' %}
+{% from 'partials/macros.html' import csrf %}
+{% block title %}{{ title }}{% endblock %}
+{% block wrap_class %}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ title }}</h1></div>
+<section class="panel flush">
+  {% if items %}
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th>名称</th><th class="r">職員</th><th>並び順</th><th></th></tr></thead>
+    <tbody>
+    {% for it in items %}
+      <tr class="{% if not it.active %}inactive{% endif %}">
+        <td><form method="post" class="btn-row" id="f{{ it.id }}">{{ csrf() }}<input type="hidden" name="id" value="{{ it.id }}">
+          <input type="text" name="name" value="{{ it.name }}" aria-label="名称" style="max-width:16rem" {% if not it.active %}disabled{% endif %}></form></td>
+        <td class="r">{{ counts[it.id] }}人</td>
+        <td><input type="number" name="sort" value="{{ it.sort }}" form="f{{ it.id }}" style="width:5rem" aria-label="並び順"></td>
+        <td class="r nowrap">
+          {% if it.active %}
+          <button class="btn sm" form="f{{ it.id }}">保存</button>
+          <button class="btn sm danger" form="f{{ it.id }}" name="delete" value="1" data-confirm="「{{ it.name }}」を非表示にしますか？">非表示</button>
+          {% else %}
+          <button class="btn sm" form="f{{ it.id }}" name="restore" value="1">元に戻す</button>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="empty">まだ登録がありません。</p>{% endif %}
+</section>
+<form class="panel" method="post">
+  {{ csrf() }}
+  <h2>追加</h2>
+  <div class="btn-row"><input type="text" name="name" placeholder="名称" required style="max-width:20rem" aria-label="名称"><input type="hidden" name="sort" value="{{ items|length }}"><button class="btn primary">追加する</button></div>
+</form>
+{% endblock %}

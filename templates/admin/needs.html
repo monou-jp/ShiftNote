@@ -1,0 +1,29 @@
+{% extends 'admin/_layout.html' %}
+{% from 'partials/macros.html' import csrf, chip %}
+{% block title %}必要人数{% endblock %}
+{% block content %}
+<div class="page-head"><h1>必要人数</h1>
+  <p class="lead">曜日ごとに、各勤務に何人必要かを決めます。自動作成とシフト表の過不足チェックに使います。特定の日だけ変えたいときは、シフト表の下の段をクリックします。</p></div>
+{% if depts|length > 1 %}
+<form method="get" class="btn-row" style="margin-bottom:.8rem">
+  <select name="dept" onchange="this.form.submit()" style="width:auto" aria-label="{{ S.dept_label }}">
+    {% for d in depts %}<option value="{{ d.id }}" {% if d.id == dept_id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+  </select>
+</form>
+{% endif %}
+<form class="panel flush" method="post">
+  {{ csrf() }}<input type="hidden" name="dept" value="{{ dept_id or '' }}">
+  {% if types %}
+  <div class="table-wrap"><table class="list needs">
+    <thead><tr><th>勤務</th>{% for w in ['月', '火', '水', '木', '金', '土', '日', '祝・休業日'] %}<th style="text-align:center" class="{% if loop.index0 == 5 %}sat{% elif loop.index0 >= 6 %}sun{% endif %}">{{ w }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for t in types %}
+      <tr><td class="nowrap">{{ chip(t) }} {{ t.name }}</td>
+        {% for wd in range(8) %}<td style="text-align:center"><input type="number" min="0" max="99" inputmode="numeric" name="n_{{ t.id }}_{{ wd }}" value="{{ grid.get((t.id, wd), 0) }}" aria-label="{{ t.name }} {{ ['月', '火', '水', '木', '金', '土', '日', '祝日'][wd] }}"></td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div style="padding:1rem 1.2rem"><button class="btn primary">保存する</button></div>
+  {% else %}<p class="empty">勤務区分がありません。</p>{% endif %}
+</form>
+{% endblock %}

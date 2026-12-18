@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import sub_badge, deadline_text, csrf %}
+{% block title %}{{ period.title }}の希望{% endblock %}
+{% block content %}
+<div class="crumb"><a href="{{ url('/requests') }}">シフト希望</a></div>
+<div class="page-head">
+  <h1>{{ period.title }}</h1>
+  <div class="actions">{{ sub_badge(sub) }}</div>
+</div>
+<div class="period-info">
+  <span>期間 <b>{{ period.start_date|jdate }}〜{{ period.end_date|jdate }}</b></span>
+  <span>{{ deadline_text(period) }}</span>
+  {% if period.max_off %}<span>休み希望は <b>{{ period.max_off }}日まで</b></span>{% endif %}
+  {% if sub and sub.submitted_at %}<span>提出 {{ sub.submitted_at|jdatetime }}</span>{% endif %}
+</div>
+{% if period.message %}<div class="notice">{{ period.message }}</div>{% endif %}
+{% if not accepting %}
+<div class="flash warn">受付は終わっています。出した希望を表示しています。変更が必要な場合は責任者に連絡してください。</div>
+{% endif %}
+
+<form method="post" action="{{ url('/requests/%d' % period.id) }}" id="req-form">
+  {{ csrf() }}
+  <input type="hidden" name="payload" id="payload">
+
+  {% if accepting %}
+  <p class="small muted" style="margin-bottom:.5rem">下のペンを選んで日付をタップしてください。もう一度タップすると消えます。曜日の見出しをタップすると、その曜日をまとめて塗れます。</p>
+  {% endif %}
+
+  <div class="cal {% if not accepting %}readonly{% endif %}" id="cal" role="grid" aria-label="{{ period.title }}のカレンダー">
+    {% for wd in week_order %}
+      {% if accepting %}
+      <button type="button" class="cal-h {% if wd == 5 %}sat{% elif wd == 6 %}sun{% endif %}" data-wd="{{ wd }}" aria-label="{{ WEEKDAYS[wd] }}曜日をまとめて塗る">{{ WEEKDAYS[wd] }}</button>
+      {% else %}
+      <div class="cal-h {% if wd == 5 %}sat{% elif wd == 6 %}sun{% endif %}">{{ WEEKDAYS[wd] }}</div>
+      {% endif %}
+    {% endfor %}
+    {% for week in weeks %}{% for d in week %}
+      {% if d %}
+        {% set hn = holiday_name(d) or closed.get(d) %}
+        <button type="button" class="cal-d {% if d.weekday() == 5 %}sat{% elif d.weekday() == 6 %}sun{% endif %} {% if hn %}hol{% endif %} {% if d == today %}today{% endif %}"
+          data-date="{{ d.isoformat() }}" data-wd="{{ d.weekday() }}" {% if not accepting %}disabled{% endif %}
+          aria-label="{{ d.month }}月{{ d.day }}日 {{ WEEKDAYS[d.weekday()] }}曜日{% if hn %} {{ hn }}{% endif %}">
+          <span class="dn">{{ d.day }}</span>{% if hn %}<span class="hn">{{ hn }}</span>{% endif %}
+          <span class="mk"></span>
+        </button>
+      {% else %}<div class="cal-d blank" aria-hidden="true"></div>{% endif %}
+    {% endfor %}{% endfor %}
+  </div>
+
+  {% if accepting %}
+  <div class="brushes" id="brushes">
+    <div class="title"><span>ペン</span>
+      {% if has_prev %}<button type="button" class="btn ghost sm" id="copy-prev" style="min-height:24px;padding:0 .4rem">前回と同じ曜日パターンを入れる</button>{% endif %}
+    </div>
+    <div class="brush-list" role="toolbar" aria-label="ペンの種類">
+      <button type="button" class="brush" data-brush="off" aria-pressed="true"><span class="stamp">休</span>休み希望</button>
+      <button type="button" class="brush" data-brush="off!"><span class="stamp strong">休</span>必ず休み</button>
+      <button type="button" class="brush" data-brush="avail"><span class="ok-mark">出</span>出勤できる</button>
+      <button type="button" class="brush" data-brush="time"><span class="ok-mark" style="font-size:9px">時間</span>時間を指定</button>
+      {% for t in types %}
+      <button type="button" class="brush" data-brush="t{{ t.id }}"><span class="chip" style="--c:{{ t.color }};--fg:{{ t.text_color() }}">{{ t.code }}</span>{{ t.name }}がいい</button>
+      {% endfor %}
+      <button type="button" class="brush" data-brush="memo"><span class="ok-mark" style="border-color:var(--kin);color:var(--kin)">✎</span>メモ・詳しく</button>
+      <button type="button" class="brush" data-brush="erase"><span class="eraser"></span>消す</button>
+    </div>
+    <div class="tally" id="tally" aria-live="polite"></div>
+  </div>
+  {% else %}
+  <div class="tally" id="tally" style="margin:.8rem 0"></div>
+  {% endif %}
+
+  <div class="panel" style="margin-top:1rem">
+    <div class="form-grid">
+      <div class="field">
+        <label for="desired_days">この期間に出勤したい日数</label>
+        <input type="number" id="desired_days" name="desired_days" min="0" max="31" inputmode="numeric" value="{{ sub.desired_days if sub and sub.desired_days is not none else '' }}" {% if not accepting %}disabled{% endif %} placeholder="例）20">
+        <div class="hint">空欄なら特に希望なし</div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="comment">責任者への連絡</label>
+      <textarea id="comment" name="comment" maxlength="1000" {% if not accepting %}disabled{% endif %} placeholder="例）第2週は子どもの行事があるので夜勤は避けたいです">{{ sub.comment if sub else '' }}</textarea>
+    </div>
+    {% if accepting %}
+    <div class="btn-row">
+      <button class="btn primary" type="submit" name="action" value="submit">{% if sub and sub.submitted_at %}変更して提出する{% else %}この内容で提出する{% endif %}</button>
+      <button class="btn" type="submit" name="action" value="draft">下書き保存</button>
+      <span class="small muted">締切までは何度でも直せます。</span>
+    </div>
+    {% endif %}
+  </div>
+</form>
+
+<dialog id="day-dlg">
+  <form method="dialog">
+    <div class="dlg-head" id="dlg-title">日付</div>
+    <div class="dlg-body">
+      <div class="opt-list">
+        <label class="opt"><input type="radio" name="k" value=""> 指定なし</label>
+        <label class="opt"><input type="radio" name="k" value="off"> <span class="stamp" style="--s:24px">休</span> 休み希望</label>
+        <label class="opt"><input type="radio" name="k" value="off!"> <span class="stamp strong" style="--s:24px">休</span> 必ず休み（動かせない予定）</label>
+        <label class="opt"><input type="radio" name="k" value="avail"> <span class="ok-mark" style="--s:24px">出</span> 出勤できる</label>
+        {% for t in types %}
+        <label class="opt"><input type="radio" name="k" value="t{{ t.id }}"> <span class="chip" style="--c:{{ t.color }};--fg:{{ t.text_color() }}">{{ t.code }}</span> {{ t.name }}がいい <span class="small faint">{{ t.time_label }}</span></label>
+        {% endfor %}
+      </div>
+      <div class="form-grid" style="margin-top:.8rem" id="time-row">
+        <div class="field"><label for="tf">出勤できる時間（から）</label><input type="time" id="tf" step="900"></div>
+        <div class="field"><label for="tt">（まで）</label><input type="time" id="tt" step="900"></div>
+      </div>
+      <div class="field"><label for="dn">メモ</label><input type="text" id="dn" maxlength="100" placeholder="例）通院のため午前不可"></div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn" value="cancel">やめる</button>
+      <button class="btn primary" value="ok" id="dlg-ok">決定</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="time-dlg">
+  <form method="dialog">
+    <div class="dlg-head">出勤できる時間</div>
+    <div class="dlg-body">
+      <p class="small muted">このあとタップした日に、この時間が入ります。</p>
+      <div class="form-grid">
+        <div class="field"><label for="btf">から</label><input type="time" id="btf" value="09:00" step="900"></div>
+        <div class="field"><label for="btt">まで</label><input type="time" id="btt" value="15:00" step="900"></div>
+      </div>
+    </div>
+    <div class="dlg-foot"><button class="btn" value="cancel">やめる</button><button class="btn primary" value="ok">この時間で塗る</button></div>
+  </form>
+</dialog>
+
+{% endblock %}
+{% block scripts %}
+<script>
+window.REQ = { mine: {{ mine|script_json }}, types: {{ types_map|script_json }}, maxOff: {{ period.max_off or 0 }}, accepting: {{ 'true' if accepting else 'false' }},
+  prevUrl: "{{ url('/requests/%d/previous.json' % period.id) }}", submitted: {{ 'true' if sub and sub.submitted_at else 'false' }} };
+</script>
+<script src="{{ static('js/request.js') }}"></script>
+{% endblock %}

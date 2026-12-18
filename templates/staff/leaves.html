@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import csrf %}
+{% block title %}休暇{% endblock %}
+{% block content %}
+<div class="page-head"><h1>休暇</h1>
+  {% if S.exchange_enabled == '1' %}<div class="actions"><a class="btn ghost sm" href="{{ url('/exchanges') }}">交換・代行へ</a></div>{% endif %}
+</div>
+
+{% if balances %}
+<div class="statline">
+  {% for t, b in balances %}
+  <div><b>{% if b %}{{ b.remaining|num }}<small>日</small>{% else %}—{% endif %}</b>{{ t.name }}の残り{% if b %}<br><span class="faint small">付与 {{ b.granted|num }}日・取得 {{ b.used|num }}日</span>{% endif %}</div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<form class="panel" method="post" action="{{ url('/leaves') }}">
+  {{ csrf() }}
+  <h2>休暇を申請する</h2>
+  {% if leave_types %}
+  <div class="form-grid">
+    <div class="field"><label for="leave_type">種類</label>
+      <select id="leave_type" name="leave_type">{% for t in leave_types %}<option value="{{ t.id }}" {% if f.leave_type == t.id|string %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="part">取り方</label>
+      <select id="part" name="part"><option value="full">終日</option><option value="am" {% if f.part == 'am' %}selected{% endif %}>午前半休</option><option value="pm" {% if f.part == 'pm' %}selected{% endif %}>午後半休</option></select></div>
+    <div class="field"><label for="start_date">開始日</label><input type="date" id="start_date" name="start_date" value="{{ f.start_date }}" required></div>
+    <div class="field"><label for="end_date">終了日</label><input type="date" id="end_date" name="end_date" value="{{ f.end_date }}"><div class="hint">1日だけなら空欄で構いません</div></div>
+  </div>
+  <div class="field"><label for="reason">理由（任意）</label><input type="text" id="reason" name="reason" maxlength="500" value="{{ f.reason }}"></div>
+  <button class="btn primary" type="submit">申請する</button>
+  {% else %}
+  <p class="muted">申請できる休暇の種類が登録されていません。管理者に連絡してください。</p>
+  {% endif %}
+</form>
+
+<section class="panel flush">
+  <div class="panel-head"><h2>申請の履歴</h2></div>
+  {% if mine %}
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th>日付</th><th>種類</th><th class="r">日数</th><th>状態</th><th></th></tr></thead>
+    <tbody>
+    {% for lr in mine %}
+      <tr>
+        <td class="nowrap">{{ lr.start_date|jdate }}{% if lr.end_date != lr.start_date %}〜{{ lr.end_date|jdate }}{% endif %}</td>
+        <td>{{ lr.leave_type.name }}{% if lr.part != 'full' %}（{{ lr.part_label }}）{% endif %}</td>
+        <td class="r">{{ lr.days|num }}</td>
+        <td><span class="badge {{ lr.status }}">{{ lr.status_label }}</span>{% if lr.decision_note %}<div class="small muted">{{ lr.decision_note }}</div>{% endif %}</td>
+        <td class="r">{% if lr.status == 'pending' %}
+          <form method="post" action="{{ url('/leaves/%d/cancel' % lr.id) }}" data-confirm="この申請を取り消しますか？">{{ csrf() }}<button class="btn sm danger">取り消す</button></form>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="empty">まだ申請はありません。</p>{% endif %}
+</section>
+{% endblock %}

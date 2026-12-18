@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>{{ p.title }} 勤務表</title>
+<link rel="stylesheet" href="{{ static('css/app.css') }}">
+<style>
+  body { background: #fff; color: #000; padding: 12px; font-size: 11px; }
+  h1 { font-size: 15px; margin: 0 0 6px; }
+  .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  @media print { .bar { display: none; } body { padding: 0; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button class="btn sm primary" onclick="window.print()">印刷する</button>
+  {% if show_requests %}<a class="btn sm" href="?">シフトだけ</a>{% else %}<a class="btn sm" href="?req=1">希望も一緒に印刷</a>{% endif %}
+  <span class="small muted">用紙はA4横がおすすめです。</span>
+</div>
+<h1>{{ S.facility_name }}　{{ p.title }}　{{ p.department.name if p.department else '' }} 勤務表</h1>
+<table class="print-table">
+  <thead>
+    <tr><th rowspan="2">氏名</th>
+      {% for d in dates %}{% set hn = holiday_name(d) or closed.get(d) %}<th class="{% if d.weekday() == 5 %}sat{% elif d.weekday() == 6 or hn %}sun{% endif %}">{{ d.day }}</th>{% endfor %}
+      <th rowspan="2">日数</th><th rowspan="2">夜勤</th><th rowspan="2">時間</th></tr>
+    <tr>{% for d in dates %}<th class="{% if d.weekday() == 5 %}sat{% elif d.weekday() == 6 or holiday_name(d) %}sun{% endif %}">{{ WEEKDAYS[d.weekday()] }}</th>{% endfor %}</tr>
+  </thead>
+  <tbody>
+  {% for u, cells, stats in rows %}
+    <tr><td class="n">{{ u.name }}</td>
+      {% for d in dates %}{% set a = cells.get(d) %}{% set r = reqs.get(u.id, {}).get(d) if show_requests else none %}
+      <td>{{ a.shift_type.code if a else '' }}{% if r and r.kind == 'off' %}<div class="req">{{ '必' if r.strong else '休' }}</div>{% endif %}</td>{% endfor %}
+      <td>{{ stats.days }}</td><td>{{ stats.nights or '' }}</td><td>{{ stats.hours|num }}</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot>
+  {% for t in types if t.kind == 'work' %}
+    <tr><td class="n">{{ t.name }}</td>{% for d in dates %}<td>{{ totals[(d, t.id)] or '' }}</td>{% endfor %}<td colspan="3"></td></tr>
+  {% endfor %}
+  </tfoot>
+</table>
+<p class="small" style="margin-top:6px">
+  {% for t in types %}{{ t.code }}＝{{ t.name }}{% if t.time_label %}（{{ t.time_label }}）{% endif %}{% if not loop.last %}　{% endif %}{% endfor %}
+</p>
+<p class="small">出力 {{ now|jdatetime }}{% if show_requests %}　小さい赤字は職員の休み希望（必＝必ず休み）{% endif %}</p>
+</body>
+</html>

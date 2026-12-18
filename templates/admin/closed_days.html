@@ -1,0 +1,30 @@
+{% extends 'admin/_layout.html' %}
+{% from 'partials/macros.html' import csrf %}
+{% block title %}休業日{% endblock %}
+{% block wrap_class %}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>休業日</h1>
+  <p class="lead">年末年始・休診日・店休日など、施設独自の休みを登録します。必要人数は「祝・休業日」の値が使われます。国民の祝日は自動で反映されます。</p></div>
+<form class="panel" method="post">
+  {{ csrf() }}
+  <div class="form-grid">
+    <div class="field"><label for="start_date">開始日</label><input type="date" id="start_date" name="start_date" required></div>
+    <div class="field"><label for="end_date">終了日</label><input type="date" id="end_date" name="end_date"><div class="hint">1日だけなら空欄</div></div>
+    <div class="field"><label for="name">名前</label><input type="text" id="name" name="name" placeholder="例）年末年始休診"></div>
+  </div>
+  <button class="btn primary">登録する</button>
+</form>
+<div class="grid-2">
+  <section class="panel flush">
+    <div class="panel-head"><h2>登録した休業日</h2></div>
+    {% if items %}
+    <table class="list"><tbody>{% for c in items %}<tr><td class="nowrap">{{ c.date|jdate(True) }}</td><td>{{ c.name }}</td>
+      <td class="r"><form method="post">{{ csrf() }}<button class="btn sm danger" name="delete" value="{{ c.id }}">削除</button></form></td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="empty">登録はありません。</p>{% endif %}
+  </section>
+  <section class="panel flush">
+    <div class="panel-head"><h2>これからの祝日（自動）</h2></div>
+    <table class="list"><tbody>{% for d, n in hol %}<tr><td class="nowrap">{{ d|jdate(True) }}</td><td>{{ n }}</td></tr>{% endfor %}</tbody></table>
+  </section>
+</div>
+{% endblock %}

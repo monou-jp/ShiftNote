@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import sub_badge, deadline_text, status_badge %}
+{% block title %}希望を出す{% endblock %}
+{% block content %}
+<div class="page-head"><h1>シフト希望</h1></div>
+<section class="panel">
+{% for p, sub in rows %}
+  <div class="period-card">
+    <div class="meta">
+      <div class="ttl">{{ p.title }} {% if p.is_accepting() %}{{ sub_badge(sub) }}{% else %}{{ status_badge(p) }}{% endif %}</div>
+      <div class="sub">{{ p.start_date|jdate }}〜{{ p.end_date|jdate }}　{% if p.is_accepting() %}{{ deadline_text(p) }}{% endif %}</div>
+    </div>
+    <a class="btn {% if p.is_accepting() and not (sub and sub.submitted_at) %}primary{% endif %}" href="{{ url('/requests/%d' % p.id) }}">{% if p.is_accepting() %}{% if sub and sub.submitted_at %}見直す{% else %}希望を出す{% endif %}{% else %}出した希望を見る{% endif %}</a>
+  </div>
+{% else %}
+  <p class="empty">いま受け付けている募集はありません。<br>受付が始まるとお知らせが届きます。</p>
+{% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends 'admin/_layout.html' %}
+{% from 'partials/macros.html' import status_badge, deadline_text %}
+{% block title %}管理{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>ダッシュボード</h1>
+  <div class="actions"><a class="btn primary" href="{{ url('/admin/periods/new') }}">希望の募集を始める</a></div>
+</div>
+
+{% if staff_count <= 1 %}
+<div class="panel">
+  <h2>最初にやること</h2>
+  <ol>
+    <li><a href="{{ url('/admin/staff/new') }}">職員を登録する</a>（<a href="{{ url('/admin/staff/import') }}">CSVでまとめて登録</a>もできます）</li>
+    <li>{% if user.is_admin %}<a href="{{ url('/admin/shift-types') }}">勤務区分</a>と{% endif %}<a href="{{ url('/admin/needs') }}">必要人数</a>を確認する</li>
+    <li><a href="{{ url('/admin/periods/new') }}">希望の募集を始める</a>と、職員がスマホから希望を出せるようになります</li>
+    <li>個人URLを<a href="{{ url('/admin/staff/links') }}">配布票で印刷</a>して渡すと、職員はパスワードなしで使えます</li>
+  </ol>
+</div>
+{% endif %}
+
+<div class="grid-2">
+  <section class="panel flush">
+    <div class="panel-head"><h2>募集とシフト</h2><div class="actions"><a class="btn ghost sm" href="{{ url('/admin/periods') }}">すべて</a></div></div>
+    {% if rows %}
+    <div class="table-wrap"><table class="list">
+      <tbody>
+      {% for p, sub, total in rows %}
+        <tr>
+          <td><a href="{{ url('/admin/periods/%d' % p.id) }}"><b>{{ p.title }}</b></a>{% if p.department %} <span class="faint small">{{ p.department.name }}</span>{% endif %}
+            <div class="small muted">{% if p.status == 'open' %}{{ deadline_text(p) }}{% else %}{{ p.start_date|jdate }}〜{{ p.end_date|jdate }}{% endif %}</div></td>
+          <td>{{ status_badge(p) }}</td>
+          <td style="width:9rem"><div class="small">提出 {{ sub }}/{{ total }}</div><div class="meter"><i style="width:{{ (100 * sub / total) if total else 0 }}%"></i></div></td>
+          <td class="r"><a class="btn sm" href="{{ url('/admin/periods/%d/board' % p.id) }}">シフト表</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+    <div class="empty">募集はまだありません。<br><a class="btn primary" href="{{ url('/admin/periods/new') }}">希望の募集を始める</a></div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>確認待ち</h2>
+    <ul class="day-list">
+      {% if S.leave_enabled == '1' %}<li><span style="flex:1">休暇申請</span><b>{{ pending_leaves }}</b>件 <a class="btn sm" href="{{ url('/admin/leaves') }}">開く</a></li>{% endif %}
+      {% if S.exchange_enabled == '1' %}<li><span style="flex:1">交換・代行の承認</span><b>{{ pending_exchanges }}</b>件 <a class="btn sm" href="{{ url('/admin/exchanges') }}">開く</a></li>{% endif %}
+      <li><span style="flex:1">在籍の職員</span><b>{{ staff_count }}</b>人 <a class="btn sm" href="{{ url('/admin/staff') }}">開く</a></li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

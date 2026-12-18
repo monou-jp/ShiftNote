@@ -1,0 +1,58 @@
+{% extends 'admin/_layout.html' %}
+{% from 'partials/macros.html' import csrf, chip %}
+{% block title %}勤務区分{% endblock %}
+{% block content %}
+<div class="page-head"><h1>勤務区分</h1>
+  <p class="lead">シフト表に入れる記号です。病院なら日勤・夜勤、飲食店ならランチ・ディナーのように、施設に合わせて自由に作れます。</p></div>
+
+<section class="panel flush">
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th>記号</th><th>名称</th><th>種類</th><th>時間</th><th class="r">実働</th><th>設定</th><th></th></tr></thead>
+    <tbody>
+    {% for t in types %}
+      <tr class="{% if not t.active %}inactive{% endif %}">
+        <td>{{ chip(t) }}</td>
+        <td><b>{{ t.name }}</b>{% if not t.active %} <span class="badge">非表示</span>{% endif %}</td>
+        <td>{{ {'work': '勤務', 'off': '休み', 'leave': '休暇'}[t.kind] }}</td>
+        <td class="nowrap">{{ t.time_label or '—' }}</td>
+        <td class="r">{% if t.minutes() %}{{ (t.minutes() / 60)|round(1)|num }}h{% endif %}</td>
+        <td class="small muted">{% if t.is_night %}夜勤 {% endif %}{% if t.next_type %}翌日→{{ t.next_type.name }} {% endif %}{% if t.requestable %}希望可 {% endif %}{% if t.paid %}残日数管理{% endif %}</td>
+        <td class="r"><a class="btn sm" href="{{ url('/admin/shift-types', edit=t.id) }}#form">編集</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<form class="panel" method="post" id="form" action="{{ url('/admin/shift-types') }}">
+  {{ csrf() }}
+  <input type="hidden" name="id" value="{{ edit.id if edit else '' }}">
+  <h2>{{ '「%s」を編集' % edit.name if edit else '勤務区分を追加' }}</h2>
+  <div class="form-grid">
+    <div class="field"><label for="code">記号（1〜2文字）</label><input type="text" id="code" name="code" maxlength="3" value="{{ edit.code if edit else '' }}" required></div>
+    <div class="field"><label for="name">名称</label><input type="text" id="name" name="name" value="{{ edit.name if edit else '' }}" required></div>
+    <div class="field"><label for="kind">種類</label>
+      <select id="kind" name="kind">
+        <option value="work">勤務</option>
+        <option value="off" {% if edit and edit.kind == 'off' %}selected{% endif %}>休み（公休・明けなど）</option>
+        <option value="leave" {% if edit and edit.kind == 'leave' %}selected{% endif %}>休暇（有給など・申請できる）</option>
+      </select></div>
+    <div class="field"><label for="color">色</label><input type="color" id="color" name="color" value="{{ edit.color if edit else '#2b6cb0' }}"></div>
+    <div class="field"><label for="start_time">開始</label><input type="time" id="start_time" name="start_time" value="{{ edit.start_time or '' if edit else '' }}"></div>
+    <div class="field"><label for="end_time">終了</label><input type="time" id="end_time" name="end_time" value="{{ edit.end_time or '' if edit else '' }}"><div class="hint">翌日にまたがる場合もそのまま入力（例 16:30〜09:00）</div></div>
+    <div class="field"><label for="break_minutes">休憩（分）</label><input type="number" id="break_minutes" name="break_minutes" min="0" value="{{ edit.break_minutes if edit else 60 }}"></div>
+    <div class="field"><label for="next_type">翌日に自動で入れる区分</label>
+      <select id="next_type" name="next_type"><option value="">なし</option>{% for t in types if t.kind == 'off' and t.active %}<option value="{{ t.id }}" {% if edit and edit.next_type_id == t.id %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
+      <div class="hint">夜勤 → 明け のように</div></div>
+    <div class="field"><label for="sort">並び順</label><input type="number" id="sort" name="sort" value="{{ edit.sort if edit else (types|length) }}"></div>
+  </div>
+  <label class="check"><input type="checkbox" name="is_night" value="1" {% if edit and edit.is_night %}checked{% endif %}><span>夜勤として数える<span class="hint">職員ごとの夜勤回数の上限チェックに使います</span></span></label>
+  <label class="check"><input type="checkbox" name="requestable" value="1" {% if not edit or edit.requestable %}checked{% endif %}><span>職員が「この勤務がいい」と希望できる（勤務のみ）</span></label>
+  <label class="check"><input type="checkbox" name="paid" value="1" {% if edit and edit.paid %}checked{% endif %}><span>残日数を管理する（休暇のみ。年次有給休暇など）</span></label>
+  <div class="btn-row">
+    <button class="btn primary">保存する</button>
+    {% if edit %}<a class="btn ghost" href="{{ url('/admin/shift-types') }}">新規作成に戻る</a>
+    <button class="btn danger" name="delete" value="1" data-confirm="削除しますか？（シフトで使われている場合は非表示になります）">削除</button>{% endif %}
+  </div>
+</form>
+{% endblock %}

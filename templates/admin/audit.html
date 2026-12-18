@@ -1,0 +1,16 @@
+{% extends 'admin/_layout.html' %}
+{% block title %}操作ログ{% endblock %}
+{% block content %}
+<div class="page-head"><h1>操作ログ</h1>
+  <form method="get" class="actions"><input type="search" name="q" value="{{ q }}" placeholder="操作・内容で検索" aria-label="検索"></form></div>
+<section class="panel flush">
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th>日時</th><th>職員</th><th>操作</th><th>内容</th><th>IP</th></tr></thead>
+    <tbody>{% for a in items %}<tr><td class="nowrap small">{{ a.created_at|jdatetime }}</td><td>{{ a.user.name if a.user else '—' }}</td><td class="small">{{ a.action }}</td><td class="small">{{ a.detail }}</td><td class="small faint">{{ a.ip }}</td></tr>{% else %}<tr><td colspan="5" class="empty">ログはありません。</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<div class="btn-row">
+  {% if page > 1 %}<a class="btn sm" href="{{ url('/admin/audit', page=page - 1, q=q) }}">新しいログ</a>{% endif %}
+  {% if items|length == 100 %}<a class="btn sm" href="{{ url('/admin/audit', page=page + 1, q=q) }}">古いログ</a>{% endif %}
+</div>
+{% endblock %}

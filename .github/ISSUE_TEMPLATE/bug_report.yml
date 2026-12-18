@@ -1,0 +1,51 @@
+name: 不具合の報告 / Bug report
+description: 動作がおかしい・エラーになる場合
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **セキュリティ上の問題（脆弱性）は、ここに書かずに [SECURITY.md](https://github.com/monou-jp/ShiftNote/blob/main/SECURITY.md) の方法で非公開で報告してください。**
+        職員の氏名などの個人情報や、config.ini のパスワード・秘密鍵は貼り付けないでください。
+  - type: textarea
+    id: what
+    attributes:
+      label: 何が起きたか
+      description: 期待した動作と、実際の動作
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      placeholder: |
+        1. 管理画面で〇〇を開く
+        2. 〇〇を押す
+        3. エラーが出る
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ShiftNote のバージョン
+      description: 管理画面の「設定」またはログイン画面の下に表示されています
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: 動かし方
+      options:
+        - WSGI（waitress / gunicorn など）
+        - CGI（レンタルサーバ・Apache）
+        - Docker
+        - python run.py
+        - その他
+  - type: input
+    id: env
+    attributes:
+      label: 環境
+      placeholder: 例）Ubuntu 24.04 / Python 3.12 / iPhone Safari
+  - type: textarea
+    id: logs
+    attributes:
+      label: エラーメッセージ・ログ
+      render: text

@@ -1,0 +1,25 @@
+# ShiftNote を Docker Compose で動かす例
+#   docker compose up -d   → http://localhost:8080/
+# 設定は環境変数 SHIFTNOTE_<セクション>_<キー> で渡せます（docs/configuration.md）。
+services:
+  shiftnote:
+    build: .
+    image: shiftnote:latest
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - shiftnote-data:/data
+    environment:
+      SHIFTNOTE_APP_TIMEZONE: Asia/Tokyo
+      # 初期設定画面を保護する場合（推奨）
+      # SHIFTNOTE_SECURITY_SETUP_TOKEN: change-me-to-a-random-string
+      # HTTPS のリバースプロキシの後ろに置く場合
+      # SHIFTNOTE_SECURITY_COOKIE_SECURE: "true"
+      # SHIFTNOTE_SECURITY_TRUST_PROXY: "true"
+      # SHIFTNOTE_MAIL_PUBLIC_URL: https://shift.example.jp
+      # 公開デモとして動かす場合
+      # SHIFTNOTE_APP_DEMO: "true"
+
+volumes:
+  shiftnote-data:

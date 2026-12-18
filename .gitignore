@@ -1,0 +1,41 @@
+# ---- Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# CGI 用に pip install -t lib で入れたライブラリ
+lib/
+
+# ---- 設定・データ（秘密情報や職員の個人情報を含むので絶対にコミットしない）
+config.ini
+.env
+data/*
+!data/.htaccess
+!data/.gitkeep
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.key
+backups/
+*.log
+
+# ---- エディタ・OS
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,25 @@
+{% extends 'admin/_layout.html' %}
+{% block title %}個人URLの配布票{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <h1>個人URLの配布票</h1>
+  <p class="lead">切り取って本人に渡してください。スマホのカメラでQRコードを読み取ると、そのままログインできます。</p>
+  <div class="actions"><button class="btn primary" onclick="window.print()">印刷する</button></div>
+</div>
+<div class="slips">
+{% for u in staff %}
+  <div class="slip">
+    <div class="qr" data-qr="{{ link(u) }}"></div>
+    <div><b>{{ u.name }}</b> さん　<span class="small muted">{{ u.department.name if u.department else '' }}</span></div>
+    <p class="small" style="margin:.3rem 0">{{ S.facility_name }} のシフト希望はスマホから出せます。下のURL（QRコード）を開いて、ホーム画面に追加しておくと便利です。</p>
+    <div class="url">{{ link(u) }}</div>
+    <p class="small faint" style="margin:.3rem 0 0">このURLは {{ u.name }} さん専用です。ほかの人に教えないでください。</p>
+  </div>
+{% else %}
+  <p class="empty">対象の職員がいません。</p>
+{% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ static('js/qr.js') }}"></script>
+<script>document.querySelectorAll('[data-qr]').forEach(function (el) { try { el.innerHTML = window.kibouQR(el.dataset.qr, 3); } catch (e) { el.remove(); } });</script>
+{% endblock %}

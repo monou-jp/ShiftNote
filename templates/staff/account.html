@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import csrf %}
+{% block title %}アカウント{% endblock %}
+{% block content %}
+<div class="page-head"><h1>アカウント</h1>
+  <p class="lead">{{ user.name }}（ID: {{ user.login_id }}）{% if user.department %}／{{ user.department.name }}{% endif %}</p></div>
+
+<section class="panel" id="calendar">
+  <h2>スマホのカレンダーに表示する</h2>
+  <p class="muted">下のURLを iPhone の「カレンダー」や Google カレンダーに「照会カレンダー（URLで追加）」として登録すると、公開済みのシフトが自動で表示されます。</p>
+  <div class="field"><input type="text" readonly value="{{ ical_url }}" onfocus="this.select()" aria-label="カレンダー購読URL"></div>
+  <div class="btn-row">
+    <button class="btn" type="button" data-copy="{{ ical_url }}">URLをコピー</button>
+    <a class="btn ghost" href="{{ ical_url|replace('https://', 'webcal://')|replace('http://', 'webcal://') }}">iPhoneで登録</a>
+  </div>
+  <p class="small faint" style="margin-top:.6rem">このURLを知っている人は誰でもシフトを見られます。他人に教えないでください。漏れた場合は下の「すべての端末からログアウト」で無効にできます。</p>
+</section>
+
+{% if mail_enabled %}
+<form class="panel" method="post" action="{{ url('/account') }}">
+  {{ csrf() }}<input type="hidden" name="action" value="email">
+  <h2>メール通知</h2>
+  <div class="field"><label for="email">メールアドレス</label><input type="email" id="email" name="email" value="{{ user.email }}" placeholder="空欄ならメールは届きません"></div>
+  <button class="btn">保存</button>
+</form>
+{% endif %}
+
+{% if user.password_hash or user.is_manager %}
+<form class="panel" method="post" action="{{ url('/account') }}">
+  {{ csrf() }}<input type="hidden" name="action" value="password">
+  <h2>パスワードの変更</h2>
+  <input type="text" name="username" value="{{ user.login_id }}" autocomplete="username" hidden>
+  <div class="form-grid">
+    <div class="field"><label for="current">今のパスワード</label><input type="password" id="current" name="current" autocomplete="current-password"></div>
+    <div class="field"><label for="new">新しいパスワード（8文字以上）</label><input type="password" id="new" name="new" autocomplete="new-password" minlength="8"></div>
+    <div class="field"><label for="new2">もう一度</label><input type="password" id="new2" name="new2" autocomplete="new-password" minlength="8"></div>
+  </div>
+  <button class="btn">変更する</button>
+</form>
+{% endif %}
+
+<form class="panel" method="post" action="{{ url('/account') }}" data-confirm="この端末を含め、すべての端末からログアウトします。カレンダー連携のURLも変わります。よろしいですか？">
+  {{ csrf() }}<input type="hidden" name="action" value="logout_all">
+  <h2>すべての端末からログアウト</h2>
+  <p class="muted">スマホをなくしたときなどに使います。カレンダー連携URLも新しくなります。</p>
+  <button class="btn danger">すべての端末からログアウト</button>
+</form>
+{% endblock %}

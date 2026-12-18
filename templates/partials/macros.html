@@ -1,0 +1,25 @@
+{% macro chip(t, cls='') -%}
+<span class="chip {{ cls }}" style="--c:{{ t.color }};--fg:{{ t.text_color() }}" title="{{ t.name }}{% if t.time_label %} {{ t.time_label }}{% endif %}">{{ t.code }}</span>
+{%- endmacro %}
+
+{% macro status_badge(p) -%}
+<span class="badge {{ p.status }}">{{ p.status_label }}</span>
+{%- endmacro %}
+
+{% macro sub_badge(sub) -%}
+{% if sub and sub.submitted_at %}<span class="badge submitted">提出済</span>
+{% elif sub %}<span class="badge pending">下書き</span>
+{% else %}<span class="badge missing">未提出</span>{% endif %}
+{%- endmacro %}
+
+{% macro deadline_text(p) -%}
+{% if p.deadline %}
+  {% set left = days_left(p.deadline) %}
+  {% if left.total_seconds() < 0 %}締切 {{ p.deadline|jdatetime }}（終了）
+  {% elif left.days < 1 %}<span class="deadline-near">締切まで あと{{ (left.seconds // 3600) }}時間</span>（{{ p.deadline|jdatetime }}）
+  {% elif left.days < 3 %}<span class="deadline-near">締切まで あと{{ left.days }}日</span>（{{ p.deadline|jdatetime }}）
+  {% else %}締切 {{ p.deadline|jdatetime }}（あと{{ left.days }}日）{% endif %}
+{% else %}締切なし{% endif %}
+{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="_csrf" value="{{ csrf_token() }}">{%- endmacro %}

@@ -1,0 +1,23 @@
+# ---- ShiftNote を CGI で動かすための設定（Apache 2.4 / Xserver / ロリポップ など） ----
+Options +ExecCGI -Indexes
+AddHandler cgi-script .cgi
+DirectoryIndex index.cgi
+
+# URL から「index.cgi」を省く（mod_rewrite が使える場合）
+#   使う場合は config.ini の [app] base_path にこのフォルダのURLパス（例 /shiftnote）を書いてください。
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # .git / .github / .idea などのドットで始まるフォルダ・ファイルは見せない
+  RewriteRule (^|/)\. - [F,L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^(.*)$ index.cgi/$1 [QSA,L]
+</IfModule>
+
+# 設定ファイル・データ・プログラム本体・ドキュメントは外から読めないようにする
+<FilesMatch "\.(ini|sqlite3|sqlite3-journal|sqlite3-wal|sqlite3-shm|db|key|py|pyc|md|lock|txt|csv|log|bak|sh|toml|yml|yaml|cfg)$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "^(\..*|Dockerfile|LICENSE|NOTICE)$">
+  Require all denied
+</FilesMatch>

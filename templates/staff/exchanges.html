@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import csrf, chip %}
+{% block title %}交換・代行{% endblock %}
+{% block content %}
+<div class="page-head"><h1>交換・代行</h1>
+  <p class="lead">公開済みの自分の勤務を、ほかの人に代わってもらったり、日を入れ替えたりできます。{% if S.exchange_approval == '1' %}成立すると責任者の承認を経てシフトに反映されます。{% else %}引き受け手が決まるとすぐシフトに反映されます。{% endif %}</p>
+  {% if S.leave_enabled == '1' %}<div class="actions"><a class="btn ghost sm" href="{{ url('/leaves') }}">休暇へ</a></div>{% endif %}
+</div>
+
+{% if offers %}
+<section class="panel">
+  <h2>引き受けられる依頼</h2>
+  {% for ex in offers %}
+  <div class="period-card" style="align-items:flex-start">
+    <div class="meta">
+      <div class="ttl">{{ ex.date|jdate }} {{ ex.requester.name }} さん <span class="badge">{{ ex.kind_label }}</span>{% if ex.target_id %} <span class="badge open">あなた宛て</span>{% endif %}</div>
+      {% if ex.message %}<div class="sub">{{ ex.message }}</div>{% endif %}
+    </div>
+    <form method="post" action="{{ url('/exchanges/%d/accept' % ex.id) }}" class="stack" style="min-width:12rem">
+      {{ csrf() }}
+      {% if ex.kind == 'swap' %}
+        {% set days = offer_days.get(ex.id, []) %}
+        {% if days %}
+        <select name="swap_date" aria-label="代わりに出す自分の勤務日">{% for d, a in days %}<option value="{{ d.isoformat() }}">{{ d|jdate }} {{ a.shift_type.name }}</option>{% endfor %}</select>
+        <button class="btn primary block">この日と交換する</button>
+        {% else %}<span class="small muted">交換に出せる勤務がありません</span>{% endif %}
+      {% else %}
+        <button class="btn primary block" data-confirm="{{ ex.date|jdate }} の勤務を引き受けますか？">引き受ける</button>
+      {% endif %}
+    </form>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<form class="panel" method="post" action="{{ url('/exchanges/new') }}">
+  {{ csrf() }}
+  <h2>依頼を出す</h2>
+  {% if my_days %}
+  <div class="form-grid">
+    <div class="field"><label for="date">自分の勤務日</label>
+      <select id="date" name="date">{% for d, a in my_days %}<option value="{{ d.isoformat() }}" {% if preset_date == d.isoformat() %}selected{% endif %}>{{ d|jdate }} {{ a.shift_type.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="kind">頼みたいこと</label>
+      <select id="kind" name="kind"><option value="cover">代わりに出てほしい（代行）</option><option value="swap">別の日と入れ替えたい（交換）</option></select></div>
+    <div class="field"><label for="target">誰に</label>
+      <select id="target" name="target"><option value="">{{ S.dept_label }}の誰でも</option>{% for c in colleagues %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="field"><label for="message">ひとこと（任意）</label><input type="text" id="message" name="message" maxlength="300" placeholder="例）家族の用事のため"></div>
+  <button class="btn primary">依頼を出す</button>
+  {% else %}
+  <p class="muted">依頼できる勤務がありません（公開済みで、明日以降の勤務が対象です）。</p>
+  {% endif %}
+</form>
+
+<section class="panel flush">
+  <div class="panel-head"><h2>自分が出した依頼</h2></div>
+  {% if mine %}
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th>日付</th><th>内容</th><th>相手</th><th>状態</th><th></th></tr></thead>
+    <tbody>{% for ex in mine %}
+      <tr><td class="nowrap">{{ ex.date|jdate }}</td>
+        <td>{{ ex.kind_label }}{% if ex.swap_date %}（↔ {{ ex.swap_date|jdate }}）{% endif %}</td>
+        <td>{{ ex.responder.name if ex.responder else (ex.target.name if ex.target else '募集中') }}</td>
+        <td><span class="badge {{ ex.status }}">{{ ex.status_label }}</span></td>
+        <td class="r">{% if ex.status in ('open', 'accepted') %}<form method="post" action="{{ url('/exchanges/%d/cancel' % ex.id) }}" data-confirm="依頼を取り消しますか？">{{ csrf() }}<button class="btn sm danger">取り消す</button></form>{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty">まだ依頼はありません。</p>{% endif %}
+</section>
+
+{% if taken %}
+<section class="panel flush">
+  <div class="panel-head"><h2>自分が引き受けた依頼</h2></div>
+  <div class="table-wrap"><table class="list">
+    <tbody>{% for ex in taken %}<tr><td class="nowrap">{{ ex.date|jdate }}</td><td>{{ ex.requester.name }} さんの{{ ex.kind_label }}{% if ex.swap_date %}（↔ {{ ex.swap_date|jdate }}）{% endif %}</td><td><span class="badge {{ ex.status }}">{{ ex.status_label }}</span></td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}
