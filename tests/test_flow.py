@@ -9,8 +9,8 @@ from conftest import csrf_of, demo_login
 
 def test_login_page_and_demo(client):
     r = client.get('/login')
-    assert '公開デモ' in r.text
-    assert 'CGI' in r.text
+    assert 'デモモード' in r.text
+    assert 'demo1234' in r.text
 
 
 def test_password_login_and_lockout(client):

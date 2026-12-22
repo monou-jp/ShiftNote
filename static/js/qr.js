@@ -133,10 +133,10 @@
     return { size: size, mod: mod };
   }
 
-  window.kibouQR = function (text, scale) {
+  window.shiftnoteQR = function (text, scale) {
     var q = encode(text), s = scale || 4, border = 4, n = q.size + border * 2, path = '';
     for (var y = 0; y < q.size; y++) for (var x = 0; x < q.size; x++) if (q.mod[y][x]) path += 'M' + (x + border) + ',' + (y + border) + 'h1v1h-1z';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + n + ' ' + n + '" width="' + n * s + '" height="' + n * s + '" shape-rendering="crispEdges" role="img" aria-label="QRコード"><rect width="100%" height="100%" fill="#fff"/><path d="' + path + '" fill="#000"/></svg>';
   };
-  window.kibouQREncode = encode;
+  window.shiftnoteQREncode = encode;
 })();

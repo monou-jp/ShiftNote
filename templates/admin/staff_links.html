@@ -21,5 +21,5 @@
 </div>
 {% endblock %}
 {% block scripts %}<script src="{{ static('js/qr.js') }}"></script>
-<script>document.querySelectorAll('[data-qr]').forEach(function (el) { try { el.innerHTML = window.kibouQR(el.dataset.qr, 3); } catch (e) { el.remove(); } });</script>
+<script>document.querySelectorAll('[data-qr]').forEach(function (el) { try { el.innerHTML = window.shiftnoteQR(el.dataset.qr, 3); } catch (e) { el.remove(); } });</script>
 {% endblock %}

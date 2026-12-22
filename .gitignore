@@ -23,6 +23,8 @@ config.ini
 data/*
 !data/.htaccess
 !data/.gitkeep
+# README の「すぐに試す」で作られるデモ用データ
+/demo-data/
 *.sqlite3
 *.sqlite3-journal
 *.sqlite3-wal

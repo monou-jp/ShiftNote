@@ -278,7 +278,7 @@
     Object.keys(needChanges).forEach(function (k) { var p = k.split('|'); body.needs.push({ d: p[0], t: +p[1], c: needChanges[k] }); });
     saveBtn.disabled = true;
     stateEl.textContent = '保存しています…';
-    return fetch(U.save, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.KIBOU.csrf }, body: JSON.stringify(body) })
+    return fetch(U.save, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.SHIFTNOTE.csrf }, body: JSON.stringify(body) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (res) {
         Object.keys(needChanges).forEach(function (k) { var p = k.split('|'); (B.needs[p[0]] = B.needs[p[0]] || {})[p[1]] = needChanges[k]; });
