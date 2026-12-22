@@ -17,7 +17,7 @@ jobs:
         # Python 3.9 も動作対象ですが、ubuntu-latest に 3.9 が用意されなくなったため CI からは外しています
         python-version: ["3.11", "3.13"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
